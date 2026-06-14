@@ -1,0 +1,62 @@
+# Exemplo de composição completa caso o professor queira subir frontend e backend juntos.
+# Para usar, coloque este frontend e o backend em pastas irmãs:
+#
+# Desktop/
+# ├── trabalhoP2-api-express/
+# └── prova-frontend-react/
+#
+# Depois ajuste o caminho do build do backend se necessário.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: prova_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: trabalho_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - prova_mysql_data:/var/lib/mysql
+
+  mongo:
+    image: mongo:7
+    container_name: prova_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - prova_mongo_data:/data/db
+
+  api:
+    build:
+      context: ../trabalhoP2-api-express
+    container_name: prova_api_express
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      JWT_SECRET: minha_chave_super_secreta
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: trabalho_db
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root123
+      MONGO_URI: mongodb://mongo:27017/trabalho_db
+      CORS_ORIGIN: http://localhost:5173
+    depends_on:
+      - mysql
+      - mongo
+
+  frontend:
+    build: .
+    container_name: prova_frontend_react
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+    depends_on:
+      - api
+
+volumes:
+  prova_mysql_data:
+  prova_mongo_data:
